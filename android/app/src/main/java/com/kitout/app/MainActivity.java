@@ -1,4 +1,4 @@
-package com.yourname.kitout;
+package com.kitout.app;
 
 import com.getcapacitor.BridgeActivity;
 
