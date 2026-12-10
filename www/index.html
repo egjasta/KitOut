@@ -141,8 +141,8 @@
             <div class="brand-name">KitOut</div>
         </div>
 
-        <h2 id="mainHeading">Create Account</h2>
-        <p class="main-subtitle" id="mainSub">Get instant access to on-site calculation modules.</p>
+        <h2 id="mainHeading">Start Your 7-Day Free Trial</h2>
+        <p class="main-subtitle" id="mainSub">Full access to all UK trade calculators, PDF quotes &amp; SnagLists. No card needed today.</p>
 
         <div class="form-card">
             <div class="input-group">
@@ -151,11 +151,11 @@
             </div>
 
             <div class="input-group">
-                <label>Secure Password</label>
+                <label>Create Password (Min 6 chars)</label>
                 <input type="password" id="userPassword" placeholder="••••••••" autocomplete="current-password">
             </div>
 
-            <button type="button" class="action-btn" id="submitBtn" onclick="handleAuth()">🚀 Register Free Account</button>
+            <button type="button" class="action-btn" id="submitBtn" onclick="handleAuth()">🚀 Start 7-Day Free Trial</button>
 
             <div class="switch-mode" id="toggleAuthMode" onclick="toggleMode()">
                 Already have an account? <span>Log In Here</span>
@@ -197,9 +197,9 @@
                 submitBtn.innerText = "🔒 Secure Log In";
                 toggleText.innerHTML = "New to KitOut? <span>Create Account</span>";
             } else {
-                heading.innerText = "Create Account";
-                subtitle.innerText = "Get instant access to on-site calculation modules.";
-                submitBtn.innerText = "🚀 Register Free Account";
+                heading.innerText = "Start Your 7-Day Free Trial";
+                subtitle.innerText = "Full access to all UK trade calculators, PDF quotes & SnagLists. No card needed today.";
+                submitBtn.innerText = "🚀 Start 7-Day Free Trial";
                 toggleText.innerHTML = "Already have an account? <span>Log In Here</span>";
             }
         }

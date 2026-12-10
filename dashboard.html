@@ -301,8 +301,8 @@
             <div class="hero-left">
                 <div class="hero-icon-box">👑</div>
                 <div class="hero-text-stack">
-                    <div class="hero-title" style="color: #FFC107; font-weight: 800;">Upgrade to KitOut Pro Suite</div>
-                    <div class="hero-desc">Unlock professional VAT codes, profit markup sliders, live variation logs, and digital sign-off handover reports. Start 7-Day Free Trial.</div>
+                    <div class="hero-title" id="proHeroTitle" style="color: #FFC107; font-weight: 800;">Upgrade to KitOut Pro Suite</div>
+                    <div class="hero-desc" id="proHeroDesc">Unlock professional VAT codes, profit markup sliders, live variation logs, and digital sign-off handover reports. Start 7-Day Free Trial.</div>
                 </div>
             </div>
             <div class="hero-arrow">❯</div>
@@ -362,6 +362,30 @@
         </a>
     </div>
 
+    <!-- TRIAL EXPIRED LOCKOUT OVERLAY -->
+    <div id="trialLockModal" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(12,13,14,0.97); z-index:9999; flex-direction:column; align-items:center; justify-content:center; padding:24px; box-sizing:border-box; text-align:center;">
+        <div style="background:#1c1e22; border:2px solid #FFC107; border-radius:20px; padding:28px; max-width:400px; width:100%;">
+            <div style="font-size:2.5em; margin-bottom:10px;">⏳</div>
+            <h2 style="color:#FFC107; margin:0 0 10px 0; font-size:1.6em;">Your 7-Day Free Trial Has Ended</h2>
+            <p style="color:#8a8d91; font-size:0.95em; line-height:1.5; margin-bottom:24px;">
+                Upgrade to <strong>KitOut Pro Suite (£14.99/mo)</strong> to continue creating VAT quotes, PDF handovers, and snag lists.
+            </p>
+            <a href="https://buy.stripe.com/8x2cMY6WCfLyfl15sd5Ne00" target="_blank" rel="noopener noreferrer" style="display:block; width:100%; background:#FFC107; color:#000; padding:16px; border-radius:12px; font-weight:800; font-size:1.05em; text-decoration:none; margin-bottom:12px; box-sizing:border-box;">
+                👑 Subscribe Now (£14.99/mo)
+            </a>
+            <div style="margin-top:16px; border-top:1px solid #2d3139; padding-top:14px;">
+                <p style="color:#8a8d91; font-size:0.8em; margin:0 0 8px 0;">Already paid? Enter the unlock code shown on your Stripe receipt:</p>
+                <div style="display:flex; gap:8px;">
+                    <input type="text" id="unlockCodeInput" placeholder="Enter code..." style="flex:1; padding:10px; background:#0c0d0e; border:1px solid #2d3139; border-radius:8px; color:#fff; font-size:0.9em;">
+                    <button type="button" onclick="verifyUnlockCode()" style="background:#25282e; color:#FFC107; border:1px solid #FFC107; border-radius:8px; padding:0 14px; font-weight:700; cursor:pointer;">Unlock</button>
+                </div>
+            </div>
+            <button type="button" onclick="logoutUser()" style="background:none; border:none; color:#8a8d91; text-decoration:underline; font-size:0.85em; cursor:pointer; margin-top:14px;">
+                Log out / Switch account
+            </button>
+        </div>
+    </div>
+
     <script>
         const firebaseConfig = {
             apiKey: "AIzaSyC5X5grTNEwXvHtkMPXiVdNoRO2OEozR_Y",
@@ -376,17 +400,63 @@
         firebase.initializeApp(firebaseConfig);
         const auth = firebase.auth();
 
+        const urlParams = new URLSearchParams(window.location.search);
+        if (urlParams.get("session") === "active") {
+            localStorage.setItem("kitout_pro_active", "true");
+        }
+
         auth.onAuthStateChanged(function (user) {
-            if (user && user.email) {
-                localStorage.setItem("kitout_user_session", user.email);
-                document.getElementById("sessionEmail").innerText = user.email;
-            } else {
+            if (!user) {
                 localStorage.removeItem("kitout_user_session");
                 window.location.href = "index.html";
+                return;
+            }
+
+            if (user.email) {
+                localStorage.setItem("kitout_user_session", user.email);
+                document.getElementById("sessionEmail").innerText = user.email;
+            }
+
+            if (user.email && user.email.toLowerCase() === "emanuelagjasta@hotmail.co.uk") {
+                return;
+            }
+
+            if (localStorage.getItem("kitout_pro_active") === "true") {
+                return;
+            }
+
+            const createdTime = new Date(user.metadata.creationTime).getTime();
+            const now = Date.now();
+            const daysElapsed = (now - createdTime) / (1000 * 60 * 60 * 24);
+            const daysLeft = Math.ceil(7 - daysElapsed);
+
+            const bannerTitle = document.getElementById("proHeroTitle");
+            const bannerDesc = document.getElementById("proHeroDesc");
+
+            if (daysLeft <= 0) {
+                document.getElementById("trialLockModal").style.display = "flex";
+            } else if (bannerTitle && bannerDesc) {
+                bannerTitle.innerText = "Free Trial Active: " + daysLeft + " Day" + (daysLeft === 1 ? "" : "s") + " Left";
+                bannerDesc.innerText = "Enjoy full Pro access. Tap here anytime to lock in your £14.99/mo subscription.";
             }
         });
 
+        function verifyUnlockCode() {
+            const code = document.getElementById("unlockCodeInput").value.trim().toUpperCase();
+            if (code === "KITOUTPRO26") {
+                localStorage.setItem("kitout_pro_active", "true");
+                document.getElementById("trialLockModal").style.display = "none";
+                alert("Pro Suite Unlocked! Thank you for subscribing.");
+            } else {
+                alert("Invalid code. Please check your Stripe confirmation screen.");
+            }
+        }
+
         function logOut() {
+            logoutUser();
+        }
+
+        function logoutUser() {
             auth.signOut().finally(function () {
                 localStorage.removeItem("kitout_user_session");
                 window.location.href = "index.html";
