@@ -6,7 +6,7 @@
     <title>KitOut - Painting Room</title>
     <link rel="manifest" href="manifest.json">
     <link rel="apple-touch-icon" href="logo.png">
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.2/html2pdf.bundle.min.js"></script>
+    <script src="jspdf.umd.min.js"></script>
     <style>
         body {
             font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
@@ -410,41 +410,38 @@
             document.getElementById("outTotal").innerText = "£" + totalQuote.toFixed(2);
         }
 
-        function exportGeneratedPdf(worker, filename) {
+        async function exportGeneratedPdf(worker, filename) {
             const isNative = window.Capacitor && typeof window.Capacitor.isNativePlatform === "function" && window.Capacitor.isNativePlatform();
             if (isNative && window.Capacitor.Plugins && window.Capacitor.Plugins.Filesystem && window.Capacitor.Plugins.Share) {
                 const Directory = { Cache: "CACHE" };
-                worker.outputPdf("datauristring").then(function (dataUri) {
-                    const prefix = "data:application/pdf;filename=generated.pdf;base64,";
-                    let base64 = dataUri;
-                    if (dataUri.indexOf(prefix) === 0) {
-                        base64 = dataUri.substring(prefix.length);
-                    } else if (dataUri.indexOf("base64,") !== -1) {
-                        base64 = dataUri.split("base64,")[1];
-                    }
-                    return window.Capacitor.Plugins.Filesystem.writeFile({
-                        path: filename,
-                        data: base64,
-                        directory: Directory.Cache
-                    }).then(function (fileResult) {
-                        return window.Capacitor.Plugins.Share.share({
-                            title: filename,
-                            url: fileResult.uri
-                        });
-                    });
-                }).catch(function (err) {
-                    alert("Could not share the PDF. " + (err && err.message ? err.message : ""));
+                const dataUri = await worker.outputPdf("datauristring");
+                const prefix = "data:application/pdf;filename=generated.pdf;base64,";
+                let base64 = dataUri;
+                if (dataUri.indexOf(prefix) === 0) {
+                    base64 = dataUri.substring(prefix.length);
+                } else if (dataUri.indexOf("base64,") !== -1) {
+                    base64 = dataUri.split("base64,")[1];
+                }
+                const fileResult = await window.Capacitor.Plugins.Filesystem.writeFile({
+                    path: filename,
+                    data: base64,
+                    directory: Directory.Cache
+                });
+                await window.Capacitor.Plugins.Share.share({
+                    title: filename,
+                    url: fileResult.uri
                 });
                 return;
             }
-            worker.save();
+            await worker.save();
         }
 
-        function generatePdfQuote() {
-            if (typeof html2pdf === "undefined") {
-                alert("PDF library is still loading. Check your connection and try again.");
+        async function generatePdfQuote() {
+            if (!window.jspdf) {
+                alert("PDF library missing");
                 return;
             }
+            try {
             const client = document.getElementById("clientName").value.trim() || "Valued Client";
             document.getElementById("pdfDate").innerText = "Date: " + new Date().toLocaleDateString("en-GB");
             document.getElementById("pdfClientRef").innerText = "Client Ref: " + client;
@@ -489,7 +486,10 @@
                 html2canvas: { scale: 2, logging: false },
                 jsPDF: { unit: "mm", format: "a4", orientation: "portrait" }
             }).from(document.getElementById("pdfExportTarget"));
-            exportGeneratedPdf(worker, filename);
+            await exportGeneratedPdf(worker, filename);
+            } catch (err) {
+                alert(err.message);
+            }
         }
 
         calculatePainting();
